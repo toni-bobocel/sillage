@@ -1,56 +1,67 @@
-import gsap from 'gsap'
-import { lang, price, products, t } from '../data'
-import { $, MOTION, type Shell } from '../dom'
+import { lang, type Product, price, products, t } from '../data'
+import { $, $$, MOTION, type Shell } from '../dom'
 import { carousel } from '../gl/carousel'
 import { addView, removeView } from '../gl/stage'
+import { gsap, SplitText } from '../motion'
 
 // Behind the shelf runs the trail the name is about: a ribbon of cerise that
 // thickens from left to right like scent leaving a room, rolls with the
-// shelf, and swells when the shelf is thrown hard. The motto rides its spine.
+// shelf and swells when the shelf is thrown hard. On arrival it is poured in
+// from the left, its front rounded like the head of a drop.
 
 const SAMPLES = 90
 
-function trail(w: number, h: number, phase: number, swell: number) {
+function trail(w: number, h: number, phase: number, swell: number, reach: number) {
   const amp = h * 0.06 * (1 + swell)
   const spine = (x: number) => h * 0.64 + amp * Math.sin((x / w) * Math.PI * 1.8 + phase) + amp * 0.45 * Math.sin((x / w) * Math.PI * 4.3 - phase * 1.4)
   const thick = (x: number) => h * 0.36 * (0.14 + 0.86 * Math.min(1, Math.max(0, (x / w + 0.15) / 1.1)) ** 1.3)
+  const from = -w * 0.05
+  const to = from + w * 1.1 * reach
+  if (to <= from) return ''
   const top: string[] = []
   const bottom: string[] = []
-  const mid: string[] = []
   for (let i = 0; i <= SAMPLES; i++) {
-    const x = -w * 0.05 + (i / SAMPLES) * w * 1.1
+    const x = from + (i / SAMPLES) * (to - from)
+    // the last stretch narrows to a round head while it is still being poured
+    const head = reach < 1 ? Math.sqrt(Math.max(0, 1 - ((x - to + h * 0.12) / (h * 0.12)) ** 2)) : 1
+    const half = (thick(x) / 2) * (x > to - h * 0.12 ? head : 1)
     const y = spine(x)
-    const half = thick(x) / 2
     top.push(`${x.toFixed(1)} ${(y - half).toFixed(1)}`)
     bottom.unshift(`${x.toFixed(1)} ${(y + half).toFixed(1)}`)
-    mid.push(`${x.toFixed(1)} ${(y + half * 0.12).toFixed(1)}`)
   }
-  return { ribbon: `M${top.join('L')}L${bottom.join('L')}Z`, spine: `M${mid.join('L')}` }
+  return `M${top.join('L')}L${bottom.join('L')}Z`
 }
 
 export function home(app: HTMLElement, shell: Shell) {
   app.innerHTML = `
     <section class="home">
-      <h1 class="visually-hidden">Sillage, fragrance and skincare chosen slowly</h1>
-      <svg class="home__trail" aria-hidden="true">
-        <path class="home__ribbon"/>
-        <path id="spine" class="home__spine"/>
-        <text><textPath href="#spine">${t('trail').repeat(3)}</textPath></text>
-      </svg>
+      <h1 class="visually-hidden">Sillage, fragrance and skincare</h1>
+      <svg class="home__trail" aria-hidden="true"><path/></svg>
       <div class="home__stage" tabindex="0" aria-label="Products, scroll or drag to browse"></div>
-      <p class="home__now" aria-live="polite"><i></i><b></b><span></span></p>
-      <p class="home__hint">${lang === 'fr' ? 'Molette, glisser ou flèches' : 'Wheel, drag or arrows'}</p>
+      <div class="home__now" aria-live="polite">
+        <p class="home__brand"></p>
+        <p class="home__name"></p>
+        <p class="home__meta"><span></span><a href="" data-link data-roll>${t('view')}</a></p>
+      </div>
+      <div class="home__index" aria-hidden="true">
+        <p>${t('browse')}</p>
+        <ol>${products.map(() => '<li></li>').join('')}</ol>
+      </div>
       <ul class="visually-hidden">${products.map(p => `<li><a href="p/${p.slug}" data-link>${p.brand}, ${p.name.en}</a></li>`).join('')}</ul>
     </section>`
 
   const stage = $('.home__stage', app)
   const svg = $<SVGSVGElement>('.home__trail', app)
-  const ribbon = $('.home__ribbon', app)
-  const spine = $('.home__spine', app)
-  const motto = $<SVGTextPathElement>('textPath', app)
+  const ribbon = $('path', svg)
+  const name = $('.home__name', app)
+  const brand = $('.home__brand', app)
+  const meta = $('.home__meta span', app)
+  const view = $<HTMLAnchorElement>('.home__meta a', app)
+  const ticks = $$('.home__index li', app)
 
+  let hovered: Product | null = null
   const shelf = carousel(stage, products, {
-    hover: p => (p ? shell.label(p.name[lang], price(p.price)) : shell.label(null)),
+    hover: p => (hovered = p),
     pick: pick =>
       shell.go(`p/${pick.product.slug}`, {
         slug: pick.product.slug,
@@ -60,52 +71,54 @@ export function home(app: HTMLElement, shell: Shell) {
   })
   addView(shelf.view)
 
-  // the name of whatever stands in the middle, swapped as the shelf moves
-  const now = $('.home__now', app)
+  // the piece under the pointer, or else the one in the middle, is named below
   let shown = ''
-  const showNow = () => {
-    const p = shelf.view.centre()
+  let split: SplitText | undefined
+  let pending: gsap.core.Tween | undefined
+  const fill = (p: Product) => {
+    brand.textContent = p.brand
+    name.textContent = p.name[lang]
+    meta.textContent = `${p.kind[lang]}, ${p.size}, ${price(p.price)}`
+    view.setAttribute('href', `p/${p.slug}`)
+    for (const [i, tick] of ticks.entries()) tick.classList.toggle('is-on', products[i] === p)
+  }
+  const name$ = (p: Product) => {
     if (p.slug === shown) return
+    const first = !shown
     shown = p.slug
-    const fill = () => {
-      $('i', now).textContent = p.brand
-      $('b', now).textContent = p.name[lang]
-      $('span', now).textContent = `${p.kind[lang]} · ${price(p.price)}`
-    }
-    if (!MOTION) return fill()
-    gsap.to(now.children, {
-      opacity: 0, y: -8, duration: 0.2, stagger: 0.03, ease: 'power2.in', overwrite: true,
-      onComplete: () => {
-        fill()
-        gsap.fromTo(now.children, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.05, ease: 'power3.out' })
-      },
+    if (!MOTION) return fill(p)
+    pending?.kill()
+    const out = split ? gsap.to(split.chars, { yPercent: -110, duration: 0.3, ease: 'power2.in', stagger: 0.01, overwrite: true }) : undefined
+    pending = gsap.delayedCall(out ? 0.25 : 0, () => {
+      split?.revert()
+      fill(p)
+      split = SplitText.create(name, { type: 'chars', mask: 'chars' })
+      gsap.from(split.chars, { yPercent: 110, duration: 0.9, ease: 'glide', stagger: 0.018, delay: first ? 1.1 : 0 })
+      gsap.fromTo([brand, meta], { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.6, ease: 'glide', delay: first ? 1.2 : 0.1, overwrite: true })
     })
   }
 
+  const intro = { reach: MOTION ? 0 : 1 }
   let swell = 0
   const draw = (time: number) => {
     const w = innerWidth
     const h = innerHeight
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`)
     swell += (Math.min(Math.abs(shelf.view.velocity()) / 6, 0.8) - swell) * 0.06
-    const phase = shelf.view.offset() * 0.9 + (MOTION ? time * 0.22 : 0)
-    const d = trail(w, h, phase, swell)
-    ribbon.setAttribute('d', d.ribbon)
-    spine.setAttribute('d', d.spine)
-    motto.parentElement!.style.fontSize = `${Math.max(15, h * 0.026)}px`
-    motto.setAttribute('startOffset', `${-((shelf.view.offset() * 140 + time * 18) % 900)}`)
-    showNow()
+    ribbon.setAttribute('d', trail(w, h, shelf.view.offset() * 0.9 + (MOTION ? time * 0.22 : 0), swell, intro.reach))
+    name$(hovered ?? shelf.view.centre())
   }
   gsap.ticker.add(draw)
 
   if (MOTION) {
-    gsap.from('.home__trail', { opacity: 0, yPercent: 12, duration: 1.8, ease: 'expo.out' })
-    gsap.from('.home__hint', { opacity: 0, duration: 1, delay: 1.2 })
+    gsap.to(intro, { reach: 1, duration: 1.8, ease: 'pour', delay: 0.15 })
+    gsap.from('.home__index', { opacity: 0, duration: 1, delay: 1.4 })
   }
 
   return () => {
     gsap.ticker.remove(draw)
     removeView(shelf.view)
     shelf.dispose()
+    split?.revert()
   }
 }

@@ -145,7 +145,7 @@ export function productView(el: HTMLElement, model: Model, opts: { fill?: number
   const camera = new THREE.PerspectiveCamera(20, 1, 0.1, 50)
   const pivot = new THREE.Group()
   scene.add(pivot)
-  const state = { object: undefined as THREE.Object3D | undefined, turn: 0, drag: 0, scale: 1 }
+  const state = { object: undefined as THREE.Object3D | undefined, turn: 0, drag: 0, scroll: 0, scale: 1 }
   instance(model).then(o => {
     state.object = o
     pivot.add(o)
@@ -161,7 +161,7 @@ export function productView(el: HTMLElement, model: Model, opts: { fill?: number
       camera.position.set(0, 0, 0.5 / fit / Math.tan(THREE.MathUtils.degToRad(10)) / fill)
       camera.updateProjectionMatrix()
       state.turn += dt * (opts.spin ?? 0.35)
-      pivot.rotation.y = state.turn + state.drag
+      pivot.rotation.y = state.turn + state.drag + state.scroll
       pivot.scale.setScalar(state.scale)
       r.render(scene, camera)
     },
