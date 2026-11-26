@@ -70,7 +70,7 @@ function load(model: Model) {
       const ghosts: THREE.Object3D[] = []
       root.traverse(o => {
         const m = (o as THREE.Mesh).material as THREE.Material | undefined
-        if (m && m.transparent && m.opacity < 0.05) ghosts.push(o)
+        if (m?.transparent && m.opacity < 0.05) ghosts.push(o)
       })
       for (const g of ghosts) g.removeFromParent()
       if (model === 'no19') standUp(root, 'Plastic_Grey_-_Glossy')
