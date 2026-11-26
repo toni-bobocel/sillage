@@ -12,11 +12,7 @@
 </head>
 <body>
   <header class="chrome">
-    <fieldset class="langs">
-      <legend class="visually-hidden">Language</legend>
-      <button class="pill pill--round" type="button" data-lang="en">EN</button>
-      <button class="pill pill--round" type="button" data-lang="fr">FR</button>
-    </fieldset>
+    <button class="action lang" type="button"></button>
 
     <a class="logo" href="./" data-link aria-label="Sillage, home">
       <svg class="logo__mark" viewBox="0 0 64 64" aria-hidden="true">
@@ -31,38 +27,38 @@
     </a>
 
     <div class="tools">
-      <button class="pill menu-toggle" type="button" aria-expanded="false" aria-controls="menu"><span data-t="menu">Menu</span></button>
-      <button class="pill pill--round pill--fill bag-toggle" type="button" aria-label="Your bag" aria-controls="bag"><span class="bag-count"></span><i class="diamond" aria-hidden="true"></i></button>
+      <button class="action menu-toggle" type="button" aria-expanded="false" aria-controls="menu"><span data-t="menu">Menu</span></button>
+      <button class="action bag-toggle" type="button" aria-controls="bag"><span data-t="bagShort">Bag</span><sup class="bag-count"></sup></button>
     </div>
   </header>
 
   <nav class="menu" id="menu" aria-label="Main" hidden>
+    <svg class="menu__trail" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M-20 300C160 120 300 380 480 220S760 60 1020 160"/></svg>
     <ul class="menu__list">
-      <li><a href="./" data-link data-t="home">Home</a></li>
-      <li><a href="edit" data-link data-t="edit">The Edit</a></li>
-      <li><a href="story" data-link data-t="story">Our Story</a></li>
+      <li><a href="./" data-link><b data-t="home">Home</b><span data-t="homeHint">The shelf, in focus</span></a></li>
+      <li><a href="edit" data-link><b data-t="edit">The Edit</b><span data-t="editHint">Four pieces, worn for a season</span></a></li>
+      <li><a href="story" data-link><b data-t="story">Our Story</b><span data-t="storyHint">Why so few, and the credits</span></a></li>
     </ul>
-    <p class="menu__foot"><a href="https://github.com/toni-bobocel/sillage">GitHub ↗</a><span data-t="concept"></span></p>
+    <p class="menu__foot"><a class="action" href="story#credits" data-link data-t="credits">Credits &amp; licences</a><a class="action" href="https://github.com/toni-bobocel/sillage">GitHub ↗</a><span data-t="concept"></span></p>
   </nav>
 
   <aside class="bag" id="bag" aria-label="Your bag" hidden>
     <div class="bag__head">
       <h2 class="bag__title" data-t="bag">Your bag</h2>
-      <button class="pill bag__close" type="button" data-t="close">Close</button>
+      <button class="action bag__close" type="button" data-t="close">Close</button>
     </div>
     <div class="bag__stage"></div>
     <ul class="bag__lines"></ul>
     <div class="bag__foot">
       <p class="bag__total"><span data-t="total">Total</span><b></b></p>
-      <button class="pill pill--fill bag__checkout" type="button" data-t="checkout" disabled>Checkout</button>
+      <button class="action bag__checkout" type="button" data-t="checkout" disabled>Checkout</button>
       <p class="bag__note" data-t="concept"></p>
     </div>
   </aside>
 
   <main id="app"></main>
 
-  <a class="legal" href="story#credits" data-link>Credits &amp; licences</a>
-  <p class="cursor" aria-hidden="true"><i class="diamond"></i><span></span></p>
+  <p class="cursor" aria-hidden="true"><i class="drop"></i><span></span></p>
 
   <script type="module" src="/src/main.ts"></script>
 </body>

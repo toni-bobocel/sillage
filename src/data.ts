@@ -104,20 +104,24 @@ export const bySlug = (slug: string) => products.find(p => p.slug === slug)
 
 const copy = {
   menu: { en: 'Menu', fr: 'Menu' },
+  bagShort: { en: 'Bag', fr: 'Sac' },
+  otherLang: { en: 'Français', fr: 'English' },
+  homeHint: { en: 'The shelf, in focus', fr: 'L’étagère, au point' },
+  editHint: { en: 'Four pieces, worn for a season', fr: 'Quatre pièces, portées une saison' },
+  storyHint: { en: 'Why so few, and the credits', fr: 'Pourquoi si peu, et les crédits' },
+  credits: { en: 'Credits & licences', fr: 'Crédits et licences' },
+  turn: { en: 'Drag to turn', fr: 'Glisser pour tourner' },
   close: { en: 'Close', fr: 'Fermer' },
   home: { en: 'Home', fr: 'Accueil' },
   edit: { en: 'The Edit', fr: 'La Sélection' },
   story: { en: 'Our Story', fr: 'Notre Histoire' },
   bag: { en: 'Your bag', fr: 'Votre sac' },
-  scroll: { en: 'Scroll to discover', fr: 'Défilez pour découvrir' },
-  discover: { en: 'Discover the product', fr: 'Découvrir le produit' },
-  drag: { en: 'Drag', fr: 'Glisser' },
   add: { en: 'Add to bag', fr: 'Ajouter au sac' },
   added: { en: 'In your bag', fr: 'Dans votre sac' },
   notes: { en: 'Notes', fr: 'Notes' },
   ritual: { en: 'How to wear it', fr: 'Le geste' },
   size: { en: 'Size', fr: 'Contenance' },
-  others: { en: 'The other products', fr: 'Les autres produits' },
+  others: { en: 'Also on the shelf', fr: 'Aussi sur l’étagère' },
   empty: { en: 'Nothing in here yet.', fr: 'Rien pour l’instant.' },
   total: { en: 'Total', fr: 'Total' },
   checkout: { en: 'Checkout', fr: 'Commander' },
@@ -126,10 +130,13 @@ const copy = {
     en: 'A concept store built as a portfolio piece. Nothing here is for sale.',
     fr: 'Une boutique concept, faite pour un portfolio. Rien n’est à vendre ici.',
   },
-  circle: {
-    en: 'WE CHOOSE SLOWLY · WE WRAP BY HAND · ',
-    fr: 'NOUS CHOISISSONS LENTEMENT · NOUS EMBALLONS À LA MAIN · ',
+  trail: {
+    en: 'what stays in the room after you leave ~ chosen slowly, wrapped by hand ~ ',
+    fr: 'ce qui reste dans la pièce après votre départ ~ choisi lentement, emballé à la main ~ ',
   },
+  top: { en: 'Top', fr: 'Tête' },
+  heart: { en: 'Heart', fr: 'Cœur' },
+  base: { en: 'Base', fr: 'Fond' },
 } satisfies Record<string, Record<Lang, string>>
 
 export let lang: Lang = (localStorage.getItem('lang') as Lang) || (navigator.language.startsWith('fr') ? 'fr' : 'en')

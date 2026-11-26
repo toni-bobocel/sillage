@@ -161,10 +161,12 @@ export function carousel(el: HTMLElement, products: Product[], on: { hover(p: Pr
   const quadScene = new THREE.Scene().add(quad)
   const quadCam = new THREE.OrthographicCamera()
 
-  const view: View & { offset: () => number } = {
+  const view: View & { offset: () => number; centre: () => Product; velocity: () => number } = {
     el,
     always: true,
     offset: () => offset,
+    velocity: () => velocity,
+    centre: () => items[((Math.round(offset) % items.length) + items.length) % items.length]!.product,
     draw(renderer, rect, dt, t) {
       const dpr = renderer.getPixelRatio()
       const w = Math.round(rect.width * dpr)

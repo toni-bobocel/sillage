@@ -14,7 +14,7 @@ export function edit(app: HTMLElement, shell: Shell) {
           ? 'Quatre pièces, pas quatre cents. Nous ajoutons un produit quand nous l’avons porté une saison entière.'
           : 'Four pieces, not four hundred. We add something when we have worn it for a whole season.'
       }</p>
-      <i class="diamond" aria-hidden="true"></i>
+      <i class="drop" aria-hidden="true"></i>
       <div class="cards cards--edit">${products.map(card).join('')}</div>
     </section>
     ${footer()}`

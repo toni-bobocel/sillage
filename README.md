@@ -2,7 +2,7 @@
 
 ![The home page: fragrance and skincare on a tilted shelf, sharp in the middle and soft at the edges](docs/home.webp)
 
-A concept beauty store, built as a portfolio piece: fragrance and skincare shown as live 3D models on a shelf you scroll with the wheel, a drag or the arrow keys. Pick a piece and it flies from the shelf to its own page, where you can turn it over and read the back of the label. There is a bag that remembers what you put in it, a full-screen menu, and every page in English and French.
+A concept beauty store, built as a portfolio piece: fragrance and skincare shown as live 3D models on a shelf you scroll with the wheel, a drag or the arrow keys. Behind the shelf runs the trail the name is about, a cerise ribbon that rolls with it and swells when it is thrown. Pick a piece and it flies from the shelf to its own page, where you can turn it over and read its notes pinned around it. There is a bag that remembers what you put in it, a full-screen menu, and every page in English and French.
 
 Nothing is for sale. Chanel and Dior are trademarks of their owners and are not connected with this project.
 

@@ -5,7 +5,7 @@ import './style.css'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
-import { bySlug, type Lang, lang, price, setLang, t } from './data'
+import { bySlug, lang, price, setLang, t } from './data'
 import { $, $$, type Flight, MOTION, type Shell } from './dom'
 import { addView, canvas, focus, preload, productView, removeView } from './gl/stage'
 import { edit } from './pages/edit'
@@ -29,17 +29,18 @@ preload(['cream-jar', 'sauvage', 'no19', 'shopping-bag'])
 // -- the cursor label ------------------------------------------------------------
 
 const cursor = $('.cursor')
-const cx = gsap.quickTo(cursor, 'x', { duration: 0.35, ease: 'power3' })
-const cy = gsap.quickTo(cursor, 'y', { duration: 0.35, ease: 'power3' })
+const cx = gsap.quickTo(cursor, 'left', { duration: 0.5, ease: 'power3' })
+const cy = gsap.quickTo(cursor, 'top', { duration: 0.5, ease: 'power3' })
 addEventListener('pointermove', e => {
   cx(e.clientX)
   cy(e.clientY)
 })
-function label(text: string | null) {
-  if (text) $('span', cursor).textContent = text
-  gsap.to(cursor, { scale: text ? 1 : 0, opacity: text ? 1 : 0, duration: 0.35, ease: text ? 'back.out(2)' : 'power2.in' })
+// a name and a price in italics beside the pointer, never a button
+function label(text: string | null, note = '') {
+  if (text) $('span', cursor).innerHTML = note ? `${text} <em>${note}</em>` : text
+  gsap.to(cursor, { opacity: text ? 1 : 0, x: text ? 0 : -6, duration: 0.4, ease: 'power3.out', overwrite: 'auto' })
 }
-gsap.set(cursor, { scale: 0, opacity: 0, xPercent: -50, yPercent: -50 })
+gsap.set(cursor, { opacity: 0 })
 
 // -- routing ------------------------------------------------------------------------
 
@@ -63,7 +64,12 @@ function route() {
   else if (head === 'story') leave = story(app, shell)
   else leave = home(app, shell)
   flight = undefined
-  for (const a of $$<HTMLAnchorElement>('.menu__list a')) a.classList.toggle('is-on', a.getAttribute('href') === (head ? path : './'))
+  // the footer's trail is drawn by reading down to it
+  const footTrail = app.querySelector('.foot__trail path')
+  if (footTrail && MOTION) {
+    gsap.fromTo(footTrail, { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: 'none', scrollTrigger: { trigger: '.foot', start: 'top 85%', end: 'top 15%', scrub: 0.6 } })
+  }
+  for (const a of $$<HTMLAnchorElement>('.menu__list a')) a.classList.toggle('is-on', a.getAttribute('href') === (head && !p ? path : './'))
   label(null)
 }
 
@@ -90,19 +96,20 @@ addEventListener('popstate', route)
 
 // -- language -------------------------------------------------------------------------
 
+// one word, in the other language: what you would switch to
+const langButton = $('.lang')
 function paintLang() {
   for (const el of $$('[data-t]')) el.textContent = t(el.dataset.t as Parameters<typeof t>[0])
-  for (const b of $$('[data-lang]')) b.classList.toggle('pill--fill', b.dataset.lang === lang)
+  langButton.textContent = t('otherLang')
+  langButton.lang = lang === 'en' ? 'fr' : 'en'
   document.documentElement.lang = lang
 }
-for (const b of $$('[data-lang]')) {
-  b.addEventListener('click', () => {
-    setLang(b.dataset.lang as Lang)
-    paintLang()
-    renderBag()
-    route()
-  })
-}
+langButton.addEventListener('click', () => {
+  setLang(lang === 'en' ? 'fr' : 'en')
+  paintLang()
+  renderBag()
+  route()
+})
 
 // -- the menu -------------------------------------------------------------------------
 
@@ -117,8 +124,11 @@ function openMenu() {
   toggle.setAttribute('aria-expanded', 'true')
   $('span', toggle).textContent = t('close')
   if (!MOTION) return
-  gsap.fromTo(menu, { clipPath: 'circle(0% at calc(100% - 52px) 48px)' }, { clipPath: 'circle(150% at calc(100% - 52px) 48px)', duration: 0.9, ease: 'power3.inOut' })
-  gsap.from($$('.menu__list a'), { yPercent: 110, duration: 1, ease: 'expo.out', stagger: 0.07, delay: 0.25 })
+  // the curtain falls from the top, then the trail is drawn across it
+  gsap.fromTo(menu, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 0.8, ease: 'expo.inOut' })
+  gsap.fromTo('.menu__trail path', { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.6, ease: 'power2.inOut', delay: 0.3 })
+  gsap.from($$('.menu__list b'), { yPercent: 110, duration: 1, ease: 'expo.out', stagger: 0.08, delay: 0.35 })
+  gsap.from($$('.menu__list span'), { opacity: 0, x: -12, duration: 0.8, ease: 'power3.out', stagger: 0.08, delay: 0.6 })
 }
 function closeMenu() {
   if (!menuOpen) return
@@ -131,7 +141,7 @@ function closeMenu() {
     menu.hidden = true
     return
   }
-  gsap.to(menu, { clipPath: 'circle(0% at calc(100% - 52px) 48px)', duration: 0.6, ease: 'power3.in', onComplete: () => {
+  gsap.to(menu, { clipPath: 'inset(0 0 100% 0)', duration: 0.6, ease: 'expo.in', onComplete: () => {
     if (!menuOpen) menu.hidden = true
   } })
 }
@@ -160,17 +170,16 @@ function addToBag(slug: string) {
   if (line) line.qty++
   else lines.push({ slug, qty: 1 })
   saveBag()
-  if (MOTION) gsap.fromTo(bagToggle, { scale: 1.35 }, { scale: 1, duration: 0.7, ease: 'elastic.out(1, 0.4)' })
+  if (MOTION) gsap.fromTo('.bag-count', { yPercent: -80, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.6, ease: 'expo.out' })
 }
 function renderBag() {
   const n = lines.reduce((s, l) => s + l.qty, 0)
   $('.bag-count').textContent = n ? String(n) : ''
-  bagToggle.classList.toggle('has-items', n > 0)
   $('.bag__lines').innerHTML = lines.length
     ? lines
         .map(l => {
           const p = bySlug(l.slug)!
-          return `<li><span><b>${p.name[lang]}</b><i>${p.brand} · ${p.size}</i></span><span class="bag__qty">× ${l.qty}</span><span>${price(p.price * l.qty)}</span><button class="link" type="button" data-remove="${p.slug}">${t('remove')}</button></li>`
+          return `<li><span><b>${p.name[lang]}</b><i>${p.brand} · ${p.size}</i></span><span class="bag__qty">× ${l.qty}</span><span>${price(p.price * l.qty)}</span><button class="action" type="button" data-remove="${p.slug}">${t('remove')}</button></li>`
         })
         .join('')
     : `<li class="bag__empty">${t('empty')}</li>`

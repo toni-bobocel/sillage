@@ -9,7 +9,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 700,
     rolldownOptions: {
       // three changes far less often than the site does; keep it cached apart
-      output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\/]three/ }] } },
+      output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[/]three/ }] } },
     },
   },
 })

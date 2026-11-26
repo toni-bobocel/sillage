@@ -23,7 +23,7 @@ export function story(app: HTMLElement, _shell: Shell) {
           ? 'Chaque pièce est montrée en volume, comme on la tiendrait au comptoir. Faites-la tourner, retournez-la, lisez l’étiquette au dos.'
           : 'Every piece is shown in the round, the way you would hold it at a counter. Turn it, flip it over, read the back of the label.'}</p>
       </div>
-      <i class="diamond" aria-hidden="true"></i>
+      <i class="drop" aria-hidden="true"></i>
       <section class="credits" id="credits">
         <h2>${fr ? 'Crédits et licences' : 'Credits and licences'}</h2>
         <p>${fr

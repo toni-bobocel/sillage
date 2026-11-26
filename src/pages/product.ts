@@ -6,6 +6,18 @@ import { addView, productView, removeView } from '../gl/stage'
 import { card, footer, letters, others } from './parts'
 import { cards } from './views'
 
+// A fragrance is read top to base; anything else just lists what is in it.
+function annotations(p: Product) {
+  const notes = p.notes[lang].split(', ')
+  const scent = p.model === 'no19' || p.model === 'sauvage'
+  return notes
+    .map((n, i) => {
+      const tier = !scent ? '' : i === 0 ? t('top') : i === notes.length - 1 ? t('base') : t('heart')
+      return `<li><span>${tier}</span>${n}</li>`
+    })
+    .join('')
+}
+
 export function product(app: HTMLElement, shell: Shell, p: Product, flight?: Flight) {
   const [first, ...rest] = p.name[lang].split(' ')
   app.innerHTML = `
@@ -13,21 +25,19 @@ export function product(app: HTMLElement, shell: Shell, p: Product, flight?: Fli
       <header class="pdp__hero">
         <h1 class="pdp__title"><span class="pdp__line">${letters(first!)}</span><span class="pdp__line">${letters(rest.join(' ') || p.brand)}</span></h1>
         <div class="pdp__stage" aria-hidden="true"></div>
-        <p class="pdp__side pdp__side--l">${p.brand}<br><i>${p.kind[lang]}</i></p>
-        <p class="pdp__side pdp__side--r">${p.size}<br><i>${price(p.price)}</i></p>
-        <i class="diamond pdp__mark" aria-hidden="true"></i>
+        <p class="pdp__label"><i>${p.brand}</i>${p.kind[lang]}<span>${p.size} · ${price(p.price)}</span></p>
+        <ul class="pdp__notes" aria-label="${t('notes')}">${annotations(p)}</ul>
+        <i class="drop pdp__mark" aria-hidden="true"></i>
       </header>
 
       <section class="pdp__lede">
         <p>${p.lede[lang]}</p>
-        <p><b>${t('notes')}:</b> ${p.notes[lang]}</p>
-        <button class="pill pill--fill pdp__add" type="button">${t('add')}</button>
-        <i class="diamond" aria-hidden="true"></i>
+        <button class="action pdp__add" type="button"><span>${t('add')}</span> <em>${price(p.price)}</em></button>
       </section>
 
       <section class="pdp__info">
         <div><h2>${t('ritual')}</h2><p>${p.ritual[lang]}</p></div>
-        <div><h2>${t('size')}</h2><p class="pdp__sizes"><span class="pill pill--round">${p.size}</span></p></div>
+        <div><h2>${t('size')}</h2><p>${p.size}</p></div>
         <div><h2>${p.facts[lang][0]}</h2><p>${p.facts[lang][1]}</p></div>
       </section>
 
@@ -44,7 +54,7 @@ export function product(app: HTMLElement, shell: Shell, p: Product, flight?: Fli
 
   // drag turns the piece; the label says so
   let drag: { x: number; v: number } | undefined
-  stage.addEventListener('pointerenter', () => shell.label(t('drag')))
+  stage.addEventListener('pointerenter', () => shell.label(t('turn')))
   stage.addEventListener('pointerleave', () => shell.label(null))
   stage.addEventListener('pointerdown', e => {
     stage.setPointerCapture(e.pointerId)
@@ -64,8 +74,9 @@ export function product(app: HTMLElement, shell: Shell, p: Product, flight?: Fli
   const add = $<HTMLButtonElement>('.pdp__add', app)
   add.addEventListener('click', () => {
     shell.addToBag(p.slug)
-    add.textContent = t('added')
-    setTimeout(() => (add.textContent = t('add')), 1800)
+    const words = $('span', add)
+    words.textContent = t('added')
+    setTimeout(() => (words.textContent = t('add')), 1800)
   })
 
   const stopCards = cards(app, shell)
@@ -97,7 +108,9 @@ export function product(app: HTMLElement, shell: Shell, p: Product, flight?: Fli
     }
     tweens.push(
       gsap.from($$('.pdp__title .char', app), { yPercent: 105, duration: 1.1, ease: 'expo.out', stagger: 0.035, delay: flight ? 0.45 : 0.1 }),
-      gsap.from($$('.pdp__side, .pdp__mark', app), { opacity: 0, y: 16, duration: 1, ease: 'power3.out', stagger: 0.08, delay: 0.9 }),
+      gsap.from($$('.pdp__label, .pdp__mark', app), { opacity: 0, y: 16, duration: 1, ease: 'power3.out', stagger: 0.08, delay: 0.9 }),
+      // each note is pinned to the bottle by a hairline drawn towards it
+      gsap.from($$('.pdp__notes li', app), { opacity: 0, x: 24, '--reach': 0, duration: 1.1, ease: 'expo.out', stagger: 0.12, delay: 1.1 }),
     )
     for (const el of $$('.pdp__lede > *, .pdp__info > div', app)) {
       tweens.push(gsap.from(el, { opacity: 0, y: 30, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 88%' } }))
