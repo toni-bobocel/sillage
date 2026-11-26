@@ -12,7 +12,7 @@ import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
 import sharp from 'sharp'
 
 const models: Record<string, { simplify?: number; edit?: (doc: Document) => Promise<void> }> = {
-  'cream-jar': {},
+  'cream-jar': { edit: rebrandJar },
   sauvage: { simplify: 0.5 },
   no19: {},
   'shopping-bag': { simplify: 0.22, edit: rebrandBag },
@@ -54,6 +54,26 @@ async function rebrandBag(doc: Document) {
 
   // the tissue paper was pink too
   doc.getRoot().listMaterials().find(m => m.getName() === 'Paper_Material')?.setBaseColorFactor([0.93, 0.88, 0.8, 0.9])
+}
+
+// The cream jar came printed with another brand. Its two labels (one on the
+// side, one on the lid) are mirrored and turned in the atlas, so the new text
+// is drawn turned the same way.
+async function rebrandJar(doc: Document) {
+  const tex = doc.getRoot().listMaterials()[0]!.getBaseColorTexture() as Texture
+  const img = sharp(tex.getImage()!)
+  const { width = 2048 } = await img.metadata()
+  const k = width / 2048
+  const side = { x: 1436 * k, y: 610 * k, w: 157 * k, h: 252 * k }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${width}">
+    <rect x="${side.x}" y="${side.y}" width="${side.w}" height="${side.h}" fill="#f3f3f2"/>
+    <polygon points="${[[372, 370], [548, 506], [450, 624], [270, 486]].map(([x, y]) => `${x! * k},${y! * k}`).join(' ')}" fill="#fde29a"/>
+    <g transform="translate(${side.x + side.w / 2} ${side.y + side.h / 2}) rotate(90) scale(1 -1)">
+      <text y="${-6 * k}" text-anchor="middle" font-family="Georgia, serif" font-size="${31 * k}" letter-spacing="${4 * k}" fill="#3a1320">SILLAGE</text>
+      <text y="${30 * k}" text-anchor="middle" font-family="Arial, sans-serif" font-size="${11 * k}" letter-spacing="${3 * k}" fill="#3a1320">BARRIER CREAM</text>
+    </g>
+  </svg>`
+  tex.setImage(await img.composite([{ input: Buffer.from(svg) }]).png().toBuffer()).setMimeType('image/png')
 }
 
 await MeshoptEncoder.ready
