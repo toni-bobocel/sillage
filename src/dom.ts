@@ -12,6 +12,5 @@ export interface Flight {
 /** What a page may ask of the frame around it. */
 export interface Shell {
   go(href: string, via?: Flight): void
-  label(text: string | null, note?: string): void
   addToBag(slug: string): void
 }
